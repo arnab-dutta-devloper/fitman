@@ -32,6 +32,7 @@
       background:
         radial-gradient(ellipse at 92% -20%, rgba(59, 130, 246, .42), transparent 45%),
         var(--navy);
+      animation: rise-in 550ms cubic-bezier(.2, .75, .3, 1) both;
     }
 
     .header-inner, main, .site-footer {
@@ -69,6 +70,8 @@
     .layout { display: grid; grid-template-columns: minmax(270px, .82fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
     .card { border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px rgba(15, 42, 67, .045); }
     .form-card, .results-card { padding: 24px; }
+    .form-card { animation: rise-in 550ms 80ms cubic-bezier(.2, .75, .3, 1) both; }
+    .results-card { animation: rise-in 550ms 150ms cubic-bezier(.2, .75, .3, 1) both; }
     .section-heading { margin: 0; font-size: 18px; letter-spacing: -.02em; }
     .section-intro { margin: 6px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .field { margin-top: 16px; }
@@ -101,8 +104,8 @@
     .gender-option input:focus-visible + span { outline: 3px solid rgba(37, 99, 235, .22); }
     .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 22px; }
     .button { min-height: 46px; padding: 10px 16px; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700; }
-    .button-primary { background: var(--blue); color: #fff; }
-    .button-primary:hover { background: #1d4ed8; }
+    .button-primary { background: var(--blue); color: #fff; transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
+    .button-primary:hover { transform: translateY(-1px); background: #1d4ed8; box-shadow: 0 5px 12px rgba(37, 99, 235, .2); }
     .button-secondary { border: 1px solid var(--border); background: #f7f9fc; color: #34465a; }
     .button:focus-visible { outline: 3px solid rgba(37, 99, 235, .25); outline-offset: 2px; }
     .status { min-height: 20px; margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
@@ -129,7 +132,7 @@
     .segment { height: 100%; }
     .segment:first-child { border-radius: 99px 0 0 99px; }
     .segment:last-child { border-radius: 0 99px 99px 0; }
-    .marker { position: absolute; top: 50%; width: 17px; height: 17px; border: 3px solid white; border-radius: 50%; background: #102a43; box-shadow: 0 1px 5px rgba(15, 42, 67, .3); transform: translate(-50%, -50%); }
+    .marker { position: absolute; top: 50%; width: 17px; height: 17px; border: 3px solid white; border-radius: 50%; background: #102a43; box-shadow: 0 1px 5px rgba(15, 42, 67, .3); transform: translate(-50%, -50%); will-change: left; }
     .ticks { position: relative; height: 18px; margin-top: 4px; color: #8795a7; font-size: 9px; }
     .ticks span { position: absolute; transform: translateX(-50%); }
     .bmi-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 7px; color: var(--muted); font-size: 10px; }
@@ -139,12 +142,24 @@
     .bar-row { display: grid; grid-template-columns: 92px minmax(50px, 1fr) 82px; align-items: center; gap: 9px; color: #52657a; font-size: 11px; }
     .bar-label { font-weight: 650; }
     .bar-track { height: 9px; overflow: hidden; border-radius: 99px; background: #e8edf3; }
-    .bar-fill { height: 100%; border-radius: inherit; }
+    .bar-fill { height: 100%; border-radius: inherit; transform-origin: left center; will-change: transform; }
     .bar-value { text-align: right; color: #172033; font-weight: 700; }
     .guidance { margin-top: 18px; padding: 13px 14px; border-radius: 11px; background: #f2f6fb; color: #52657a; font-size: 12px; line-height: 1.55; }
     .disclaimer { margin: 18px 0 0; color: #77869a; font-size: 11px; line-height: 1.55; }
     .site-footer { padding: 0 0 28px; color: #77869a; font-size: 11px; line-height: 1.55; }
     .site-footer a { color: #315ea8; }
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition: none !important;
+      }
+    }
 
     @media (max-width: 760px) {
       .hero { align-items: start; flex-direction: column; gap: 14px; margin-top: 24px; }
@@ -325,8 +340,29 @@
       "Very active (high activity)": { Male: 1.42, Female: 1.56 }
     };
     const $ = (id) => document.getElementById(id);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previousHeightUnit = $("height-unit").value;
     let previousWeightUnit = $("weight-unit").value;
+
+    function animateElement(element, keyframes, options) {
+      if (!reducedMotion.matches && typeof element.animate === "function") {
+        element.animate(keyframes, options);
+      }
+    }
+
+    function animateResults() {
+      document.querySelectorAll(".result-tile, .calorie-tile").forEach((tile, index) => {
+        animateElement(tile, [
+          { opacity: 0.65, transform: "translateY(8px) scale(.99)" },
+          { opacity: 1, transform: "translateY(0) scale(1)" }
+        ], {
+          duration: 380,
+          delay: index * 45,
+          easing: "cubic-bezier(.2, .8, .2, 1)",
+          fill: "both"
+        });
+      });
+    }
 
     function rounded(value, places) {
       return Number(value.toFixed(places));
@@ -456,6 +492,13 @@
         marker.className = "marker";
         marker.style.left = `${Math.max(0, Math.min(value / max, 1)) * 100}%`;
         track.append(marker);
+        animateElement(marker, [
+          { left: "0%" },
+          { left: marker.style.left }
+        ], {
+          duration: 650,
+          easing: "cubic-bezier(.2, .8, .2, 1)"
+        });
       }
 
       const tickRow = document.createElement("div");
@@ -481,7 +524,7 @@
       const entries = Object.entries(values);
       const numericValues = entries.map(([, value]) => value).filter((value) => typeof value === "number");
       const maximum = Math.max(4000, Math.ceil(Math.max(0, ...numericValues) / 500) * 500);
-      entries.forEach(([label, value]) => {
+      entries.forEach(([label, value], index) => {
         const row = document.createElement("div");
         row.className = "bar-row";
         const name = document.createElement("span");
@@ -502,6 +545,16 @@
         result.textContent = typeof value === "number" ? value.toLocaleString() : value || "--";
         row.append(name, track, result);
         chart.append(row);
+        if (typeof value === "number") {
+          animateElement(fill, [
+            { transform: "scaleX(0)" },
+            { transform: "scaleX(1)" }
+          ], {
+            duration: 650,
+            delay: index * 70,
+            easing: "cubic-bezier(.2, .8, .2, 1)"
+          });
+        }
       });
     }
 
@@ -604,6 +657,7 @@
 
       renderCalorieChart(calorieResults);
       setStatus("Analysis complete.", "success");
+      animateResults();
     }
 
     function resetForm() {
